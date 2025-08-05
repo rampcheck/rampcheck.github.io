@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ramp Check List</title>
+    <!-- Tailwind CSS CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;700&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f3f4f6;
+        }
+        .color-red { background-color: #fca5a5; }
+        .color-green { background-color: #a7f3d0; }
+        .color-white { background-color: #f3f4f6; }
+    </style>
+</head>
+<body class="bg-gray-100 flex flex-col items-center justify-start min-h-screen p-4">
+    <div class="w-full max-w-4xl p-6 bg-white rounded-2xl shadow-xl space-y-6">
+        <h1 class="text-3xl sm:text-4xl font-bold text-center text-gray-800">Ramp Check List</h1>
+
+        <!-- Add New Task Form -->
+        <div class="p-6 bg-gray-50 rounded-xl shadow-inner">
+            <h2 class="text-xl font-semibold mb-4 text-gray-700">Add a New Check Item</h2>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <input id="task-name-input" type="text" placeholder="Check Item Name" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                <textarea id="task-info-input" placeholder="Additional Information" rows="2" class="p-3 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-indigo-500"></textarea>
+            </div>
+            <button id="add-task-btn" class="mt-4 w-full bg-indigo-600 text-white font-bold py-3 px-6 rounded-lg shadow-md hover:bg-indigo-700 transition-colors duration-200">
+                Add Item
+            </button>
+        </div>
+
+        <!-- Task List Container -->
+        <div id="active-tasks-container" class="space-y-4">
+            <!-- Active tasks will be rendered here -->
+        </div>
+
+        <!-- Toggle Completed Tasks Button -->
+        <div class="mt-8 flex justify-center">
+            <button id="toggle-completed-btn" class="bg-gray-200 text-gray-800 font-bold py-3 px-6 rounded-lg shadow-md hover:bg-gray-300 transition-colors duration-200">
+                Show Completed Items
+            </button>
+        </div>
+
+        <!-- Hidden Completed Tasks Container -->
+        <div id="completed-tasks-container" class="space-y-4 hidden">
+            <h2 class="text-xl font-semibold mt-8 text-gray-700">Completed Items</h2>
+            <!-- Completed tasks will be rendered here -->
+        </div>
+    </div>
+
+    <script>
+        // Get references to DOM elements
+        const taskNameInput = document.getElementById('task-name-input');
+        const taskInfoInput = document.getElementById('task-info-input');
+        const addTaskBtn = document.getElementById('add-task-btn');
+        const activeTasksContainer = document.getElementById('active-tasks-container');
+        const completedTasksContainer = document.getElementById('completed-tasks-container');
+        const toggleCompletedBtn = document.getElementById('toggle-completed-btn');
+
+        // Function to save tasks to local storage
+        const saveTasks = (tasks) => {
+            localStorage.setItem('rampCheckListTasks', JSON.stringify(tasks));
+        };
+
+        // Function to load tasks from local storage
+        const loadTasks = () => {
+            const tasks = JSON.parse(localStorage.getItem('rampCheckListTasks')) || [];
+            tasks.forEach(task => renderTask(task));
+        };
+
+        // Function to render a single task item
+        const renderTask = (task) => {
+            const taskElement = document.createElement('div');
+            taskElement.id = `task-${task.id}`;
+            taskElement.classList.add('p-4', 'rounded-xl', 'shadow-sm', 'flex', 'flex-col', 'sm:flex-row', 'items-start', 'sm:items-center', 'justify-between', 'transition-all', 'duration-300', 'space-y-2', 'sm:space-y-0', 'space-x-0', 'sm:space-x-4');
+            taskElement.classList.add(task.color);
+
+            // Task content
+            taskElement.innerHTML = `
+                <div class="flex items-center flex-grow">
+                    <input type="checkbox" class="task-checkbox h-6 w-6 text-indigo-600 rounded mr-4" ${task.completed ? 'checked' : ''}>
+                    <div class="flex-grow">
+                        <h3 class="task-name text-lg font-medium text-gray-900">${task.name}</h3>
+                        <p class="task-info text-sm text-gray-600 mt-1">${task.info}</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-2 mt-2 sm:mt-0">
+                    <select class="task-color-select p-2 border border-gray-300 rounded-lg text-gray-700 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+                        <option value="color-white" ${task.color === 'color-white' ? 'selected' : ''}>White</option>
+                        <option value="color-green" ${task.color === 'color-green' ? 'selected' : ''}>Green</option>
+                        <option value="color-red" ${task.color === 'color-red' ? 'selected' : ''}>Red</option>
+                    </select>
+                    <button class="edit-task-btn p-2 rounded-lg bg-blue-500 text-white hover:bg-blue-600 transition-colors duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" />
+                            <path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                    <button class="delete-task-btn p-2 rounded-lg bg-red-500 text-white hover:bg-red-600 transition-colors duration-200">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                            <path fill-rule="evenodd" d="M9 2a1 1 0 00-.894.553L7.382 4H4a1 1 0 000 2v10a2 2 0 002 2h8a2 2 0 002-2V6a1 1 0 100-2h-3.382l-.724-1.447A1 1 0 0011 2H9zM7 8a1 1 0 012 0v6a1 1 0 11-2 0V8zm5-1a1 1 0 00-1 1v6a1 1 0 102 0V8a1 1 0 00-1-1z" clip-rule="evenodd" />
+                        </svg>
+                    </button>
+                </div>
+            `;
+
+            // Append to the correct container based on completion status
+            if (task.completed) {
+                completedTasksContainer.appendChild(taskElement);
+                // Hide the element initially if the container is hidden
+                if (completedTasksContainer.classList.contains('hidden')) {
+                    taskElement.classList.add('hidden');
+                }
+            } else {
+                activeTasksContainer.appendChild(taskElement);
+            }
+
+            // Add event listeners for the checkbox, color select, edit, and delete buttons
+            const checkbox = taskElement.querySelector('.task-checkbox');
+            const colorSelect = taskElement.querySelector('.task-color-select');
+            const editButton = taskElement.querySelector('.edit-task-btn');
+            const deleteButton = taskElement.querySelector('.delete-task-btn');
+
+            checkbox.addEventListener('change', () => {
+                task.completed = checkbox.checked;
+                // Move the task to the correct container
+                if (task.completed) {
+                    taskElement.classList.add('hidden');
+                    completedTasksContainer.appendChild(taskElement);
+                    if (completedTasksContainer.children.length > 1) {
+                         toggleCompletedBtn.textContent = 'Show Completed Items';
+                         completedTasksContainer.classList.add('hidden');
+                    }
+                } else {
+                    taskElement.classList.remove('hidden');
+                    activeTasksContainer.appendChild(taskElement);
+                }
+                updateLocalStorage();
+            });
+
+            colorSelect.addEventListener('change', (e) => {
+                taskElement.classList.remove('color-red', 'color-green', 'color-white');
+                task.color = e.target.value;
+                taskElement.classList.add(task.color);
+                updateLocalStorage();
+            });
+
+            editButton.addEventListener('click', () => {
+                const isEditing = taskElement.classList.toggle('editing');
+                const taskNameElement = taskElement.querySelector('.task-name');
+                const taskInfoElement = taskElement.querySelector('.task-info');
+
+                if (isEditing) {
+                    // Change button to 'Save' and icon to save icon
+                    editButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path fill-rule="evenodd" d="M16.707 5.293a1 1 0 010 1.414l-8 8a1 1 0 01-1.414 0l-4-4a1 1 0 011.414-1.414L8 12.586l7.293-7.293a1 1 0 011.414 0z" clip-rule="evenodd" />
+                    </svg>`;
+                    // Make name and info editable
+                    taskNameElement.contentEditable = true;
+                    taskInfoElement.contentEditable = true;
+                    taskNameElement.focus();
+                } else {
+                    // Change button back to 'Edit'
+                    editButton.innerHTML = `<svg xmlns="http://www.w3.org/2000/svg" class="h-5 w-5" viewBox="0 0 20 20" fill="currentColor">
+                        <path d="M17.414 2.586a2 2 0 00-2.828 0L7 10.172V13h2.828l7.586-7.586a2 2 0 000-2.828z" />
+                        <path fill-rule="evenodd" d="M2 6a2 2 0 012-2h4a1 1 0 010 2H4v10h10v-4a1 1 0 112 0v4a2 2 0 01-2 2H4a2 2 0 01-2-2V6z" clip-rule="evenodd" />
+                    </svg>`;
+                    // Make name and info not editable
+                    taskNameElement.contentEditable = false;
+                    taskInfoElement.contentEditable = false;
+                    
+                    // Update the task data
+                    const allTasks = JSON.parse(localStorage.getItem('rampCheckListTasks')) || [];
+                    const taskIndex = allTasks.findIndex(t => t.id === task.id);
+                    if (taskIndex > -1) {
+                        allTasks[taskIndex].name = taskNameElement.textContent;
+                        allTasks[taskIndex].info = taskInfoElement.textContent;
+                        saveTasks(allTasks);
+                    }
+                }
+            });
+
+            deleteButton.addEventListener('click', () => {
+                // Delete the task element from the DOM
+                taskElement.remove();
+                
+                // Update local storage by filtering out the deleted task
+                const allTasks = JSON.parse(localStorage.getItem('rampCheckListTasks')) || [];
+                const updatedTasks = allTasks.filter(t => t.id !== task.id);
+                saveTasks(updatedTasks);
+            });
+        };
+
+        // Function to update local storage with the current state of tasks
+        const updateLocalStorage = () => {
+            const allTasks = [];
+            document.querySelectorAll('#active-tasks-container > div, #completed-tasks-container > div').forEach(element => {
+                const id = parseInt(element.id.split('-')[1]);
+                const checkbox = element.querySelector('.task-checkbox');
+                const name = element.querySelector('.task-name').textContent;
+                const info = element.querySelector('.task-info').textContent;
+                const colorSelect = element.querySelector('.task-color-select');
+                const color = colorSelect.value;
+                allTasks.push({ id, name, info, completed: checkbox.checked, color });
+            });
+            saveTasks(allTasks);
+        };
+
+        // Add task button event listener
+        addTaskBtn.addEventListener('click', () => {
+            const name = taskNameInput.value.trim();
+            const info = taskInfoInput.value.trim();
+            if (name === '') {
+                // Use a console error instead of alert, as it is not supported
+                console.error('Please enter a name for the check item.');
+                return;
+            }
+
+            const allTasks = JSON.parse(localStorage.getItem('rampCheckListTasks')) || [];
+            const taskId = allTasks.length > 0 ? Math.max(...allTasks.map(t => t.id)) + 1 : 1;
+
+            const newTask = {
+                id: taskId,
+                name: name,
+                info: info,
+                completed: false,
+                color: 'color-white'
+            };
+
+            renderTask(newTask);
+            allTasks.push(newTask);
+            saveTasks(allTasks);
+
+            // Clear inputs
+            taskNameInput.value = '';
+            taskInfoInput.value = '';
+        });
+
+        // Toggle completed tasks button event listener
+        toggleCompletedBtn.addEventListener('click', () => {
+            const isHidden = completedTasksContainer.classList.toggle('hidden');
+            if (isHidden) {
+                toggleCompletedBtn.textContent = 'Show Completed Items';
+            } else {
+                toggleCompletedBtn.textContent = 'Hide Completed Items';
+                // Move completed items back to the active list and uncheck them
+                const completedItems = Array.from(completedTasksContainer.children);
+                completedItems.forEach(item => {
+                    const checkbox = item.querySelector('.task-checkbox');
+                    if (checkbox) {
+                        checkbox.checked = false;
+                    }
+                    const taskId = parseInt(item.id.split('-')[1]);
+                    const tasks = JSON.parse(localStorage.getItem('rampCheckListTasks'));
+                    const task = tasks.find(t => t.id === taskId);
+                    if (task) {
+                        task.completed = false;
+                    }
+                    item.classList.remove('hidden');
+                    activeTasksContainer.appendChild(item);
+                });
+                updateLocalStorage();
+            }
+        });
+
+        // Load tasks on page load
+        document.addEventListener('DOMContentLoaded', loadTasks);
+    </script>
+</body>
+</html>
